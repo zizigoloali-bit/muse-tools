@@ -1,0 +1,14 @@
+name: Test Windows tools
+on: [workflow_dispatch, push]
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Python syntax
+        run: python -m py_compile srt-translator-fa/translate_srt.py
+      - name: Batch file starts and shows help
+        shell: cmd
+        run: call srt-translator-fa\translate-to-persian.bat
