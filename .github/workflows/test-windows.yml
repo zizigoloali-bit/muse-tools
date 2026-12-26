@@ -3,15 +3,33 @@ on: [workflow_dispatch, push]
 jobs:
   test:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - name: Python syntax
         run: python -m py_compile srt-translator-fa/translate_srt.py
-      - name: Batch file starts and shows help
+      - name: Install Ollama
+        shell: pwsh
+        run: winget install --id Ollama.Ollama -e --accept-package-agreements --accept-source-agreements
+      - name: Create sample SRT
         shell: pwsh
         run: |
-          '' | cmd /c srt-translator-fa\translate-to-persian.bat
-          if ($LASTEXITCODE -ne 1) { exit 1 }
-          exit 0
+          @"
+          1
+          00:00:01,000 --> 00:00:02,000
+          The Xuanming Sect.
+
+          2
+          00:00:03,000 --> 00:00:04,000
+          Pretty good.
+          "@ | Set-Content sample.srt -Encoding utf8
+      - name: Run translator end-to-end with small model
+        shell: pwsh
+        env: {OLLAMA_MODEL: 'qwen3:0.6b'}
+        run: |
+          cmd /c srt-translator-fa\translate-to-persian.bat sample.srt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Content sample.fa.srt
+          if (-not (Test-Path sample.fa.srt)) { exit 1 }

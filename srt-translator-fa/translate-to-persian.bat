@@ -16,9 +16,10 @@ if errorlevel 1 (
   start "Ollama Server" /min ollama serve
   timeout /t 5 /nobreak >nul
 )
-echo [3/4] Checking Qwen3 14B model...
-ollama list | findstr /C:"qwen3:14b" >nul
-if errorlevel 1 ollama pull qwen3:14b
+if "%OLLAMA_MODEL%"=="" set OLLAMA_MODEL=qwen3:14b
+echo [3/4] Checking %OLLAMA_MODEL% model...
+ollama list | findstr /C:"%OLLAMA_MODEL%" >nul
+if errorlevel 1 ollama pull %OLLAMA_MODEL%
 echo [4/4] Translating. Progress will appear below...
 python -u "%~dp0translate_srt.py" "%~1"
 echo Exit code: %ERRORLEVEL%
