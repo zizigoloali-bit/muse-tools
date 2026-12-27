@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 """Contract & deal watcher: deadlines + total-cost comparison, alert only if truly better."""
+import sys
+try:
+    sys.stdout.reconfigure(encoding='utf-8',errors='replace')
+except Exception:
+    pass
 import argparse, json
 from datetime import date
 from pathlib import Path

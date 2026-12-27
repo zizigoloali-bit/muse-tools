@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 """German contract assistant: find deadlines, fees, renewal traps; draft German replies."""
+import sys
+try:
+    sys.stdout.reconfigure(encoding='utf-8',errors='replace')
+except Exception:
+    pass
 import argparse, json, re, sys
 from datetime import date
 from pathlib import Path

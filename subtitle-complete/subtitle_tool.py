@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 """Complete subtitle tool: sync, translate, generate, extract, OCR."""
+import sys
+try:
+    sys.stdout.reconfigure(encoding='utf-8',errors='replace')
+except Exception:
+    pass
 import argparse, json, os, shutil, subprocess, sys, threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path

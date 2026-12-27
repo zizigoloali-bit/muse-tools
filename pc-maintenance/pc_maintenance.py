@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 """PC maintenance: duplicates, large/old files, disk space, verified backup. Never deletes by default."""
+import sys
+try:
+    sys.stdout.reconfigure(encoding='utf-8',errors='replace')
+except Exception:
+    pass
 import argparse, hashlib, json, os, shutil, time, zipfile
 from pathlib import Path
 def sha256(p):

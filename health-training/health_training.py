@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 """Health & training tracker: weight, sleep, steps, shoulder/knee pain, method review."""
+import sys
+try:
+    sys.stdout.reconfigure(encoding='utf-8',errors='replace')
+except Exception:
+    pass
 import argparse, csv, json, statistics
 from datetime import date, timedelta
 from pathlib import Path
