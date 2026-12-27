@@ -19,9 +19,10 @@ jobs:
         shell: powershell
         run: .\pc-health-check\pc_health_check.ps1 -SelfTest -NoOpen -OutputDir "$env:RUNNER_TEMP\pc-health-selftest"
       - name: Real runner report generation
-        shell: powershell
+        shell: pwsh
         run: |
-          .\pc-health-check\pc_health_check.ps1 -NoOpen -OutputDir "$env:RUNNER_TEMP\pc-health-real"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File pc-health-check/pc_health_check.ps1 -NoOpen -OutputDir "$env:RUNNER_TEMP\pc-health-real"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $html = Get-ChildItem "$env:RUNNER_TEMP\pc-health-real\*.html" | Select-Object -First 1
           $txt = Get-ChildItem "$env:RUNNER_TEMP\pc-health-real\*.txt" | Select-Object -First 1
           if (-not $html -or -not $txt) { Write-Error "Report files missing"; exit 1 }
