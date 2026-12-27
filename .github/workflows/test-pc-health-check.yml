@@ -1,0 +1,38 @@
+name: Test pc-health-check
+on: [workflow_dispatch, push]
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: PowerShell syntax check
+        shell: pwsh
+        run: |
+          $tokens = $null; $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path "pc-health-check/pc_health_check.ps1"),
+            [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_.Message }; exit 1 }
+          Write-Host "PowerShell syntax OK"
+      - name: SelfTest synthetic data
+        shell: powershell
+        run: .\pc-health-check\pc_health_check.ps1 -SelfTest -NoOpen -OutputDir "$env:RUNNER_TEMP\pc-health-selftest"
+      - name: Real runner report generation
+        shell: powershell
+        run: |
+          .\pc-health-check\pc_health_check.ps1 -NoOpen -OutputDir "$env:RUNNER_TEMP\pc-health-real"
+          $html = Get-ChildItem "$env:RUNNER_TEMP\pc-health-real\*.html" | Select-Object -First 1
+          $txt = Get-ChildItem "$env:RUNNER_TEMP\pc-health-real\*.txt" | Select-Object -First 1
+          if (-not $html -or -not $txt) { Write-Error "Report files missing"; exit 1 }
+          $content = Get-Content $txt.FullName -Raw -Encoding UTF8
+          foreach ($needle in @("مشخصات سخت‌افزار", "دیسک و ذخیره‌سازی", "ویندوز و آپدیت", "اقدام پیشنهادی")) {
+            if ($content -notlike "*$needle*") { Write-Error "Missing report section: $needle"; exit 1 }
+          }
+          Write-Host "Real Windows report OK: $($html.Name), $($txt.Name)"
+      - name: Batch launcher is ASCII
+        shell: pwsh
+        run: |
+          $bytes = [IO.File]::ReadAllBytes("pc-health-check/START.bat")
+          if ($bytes | Where-Object { $_ -gt 127 }) { exit 1 }
+          Write-Host "START.bat ASCII OK"
