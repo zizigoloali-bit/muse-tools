@@ -1,0 +1,39 @@
+name: Test subtitle complete
+on: [workflow_dispatch, push]
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Install ffmpeg
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
+          ffmpeg -version | Select-Object -First 1
+      - name: Selftest exact package code
+        run: python -u subtitle-complete/subtitle_tool.py selftest
+      - name: Batch launcher check mode
+        shell: pwsh
+        run: |
+          '' | cmd /c subtitle-complete\START.bat check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: OCR engine installs and runs
+        run: |
+          python -m pip install pgsrip
+          pgsrip --help
+      - name: alass sync synthetic SRT
+        shell: pwsh
+        run: |
+          $rel = Invoke-RestMethod 'https://api.github.com/repos/kaegi/alass/releases/latest'
+          $asset = $rel.assets | Where-Object { $_.name -match 'windows64.*\.zip$' } | Select-Object -First 1
+          Invoke-WebRequest $asset.browser_download_url -OutFile alass.zip
+          Expand-Archive -Force alass.zip alass-dir
+          $alass = Get-ChildItem alass-dir -Recurse -Filter alass.bat | Select-Object -First 1
+          "1`n00:00:10,000 --> 00:00:12,000`nHello`n`n2`n00:00:20,000 --> 00:00:22,000`nWorld`n" | Set-Content ref.srt
+          "1`n00:00:30,000 --> 00:00:32,000`nHello`n`n2`n00:00:40,000 --> 00:00:42,000`nWorld`n" | Set-Content shifted.srt
+          & $alass.FullName ref.srt shifted.srt out.srt --no-split
+          Get-Content out.srt
+          if (-not (Select-String -Path out.srt -Pattern '00:00:10,000')) { exit 1 }
