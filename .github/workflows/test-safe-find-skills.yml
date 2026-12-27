@@ -1,0 +1,29 @@
+name: Test safe-find-skills
+on: [workflow_dispatch, push]
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Python syntax
+        run: python -m py_compile safe-find-skills/find_skills.py
+      - name: Selftest synthetic and mock GitHub
+        run: python -u safe-find-skills/find_skills.py selftest
+      - name: Audit own SKILL.md is text-only
+        run: python -u safe-find-skills/find_skills.py audit safe-find-skills/SKILL.md
+      - name: Installed-only search runs and writes report
+        shell: pwsh
+        run: |
+          python -u safe-find-skills/find_skills.py search subtitle translation --no-github -o report-test.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path report-test.md)) { exit 1 }
+          Get-Content report-test.md -TotalCount 5
+      - name: Batch launcher exists and is ASCII
+        shell: pwsh
+        run: |
+          $bytes = [IO.File]::ReadAllBytes("safe-find-skills/START.bat")
+          if ($bytes | Where-Object { $_ -gt 127 }) { exit 1 }
+          Write-Host "START.bat ASCII OK"
